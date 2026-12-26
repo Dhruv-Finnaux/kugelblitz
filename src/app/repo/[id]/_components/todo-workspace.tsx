@@ -147,7 +147,8 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
         failed && "animate-shake-error border-destructive",
       )}
     >
-      <div className="flex items-start gap-3 px-4 py-3">
+      <div className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-start sm:gap-3 sm:px-4 sm:py-3">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
         <button
           type="button"
           role="checkbox"
@@ -155,17 +156,17 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
           aria-label={done ? `Mark "${title}" as todo` : `Mark "${title}" as done`}
           onClick={toggleDone}
           className={cn(
-            "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-all duration-200",
+            "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-md border transition-all duration-200 sm:size-5",
             done
               ? "animate-pop-check border-green-600 bg-green-600 text-white"
               : "border-foreground/25 bg-background hover:border-primary",
           )}
         >
-          {done && <CheckIcon className="size-3.5 stroke-[2.5]" />}
+          {done && <CheckIcon className="size-3 stroke-[2.5] sm:size-3.5" />}
         </button>
 
         <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
@@ -179,7 +180,7 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
               />
               <span
                 className={cn(
-                  "truncate text-sm font-normal transition-colors",
+                  "truncate text-xs font-normal transition-colors sm:text-sm",
                   done && "text-muted-foreground line-through",
                 )}
               >
@@ -196,15 +197,15 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
           </div>
 
           {!expanded && description && (
-            <p className="line-clamp-1 pl-5 text-xs text-muted-foreground">
+            <p className="line-clamp-1 pl-5 text-[11px] text-muted-foreground sm:text-xs">
               {description}
             </p>
           )}
 
-          <div className="flex flex-wrap items-center gap-1.5 pl-5 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5 pl-5 text-[10px] sm:text-[11px]">
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5",
+                "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 sm:px-2",
                 STATUS_META[status].badge,
               )}
             >
@@ -214,7 +215,7 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
 
             <span
               className={cn(
-                "rounded-full border px-2 py-0.5",
+                "rounded-full border px-1.5 py-0.5 sm:px-2",
                 PRIORITY_META[priority].badge,
               )}
             >
@@ -224,7 +225,7 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-muted-foreground"
+                className="inline-flex items-center gap-1 rounded-full border border-dashed px-1.5 py-0.5 text-muted-foreground sm:px-2"
               >
                 <TagIcon className="size-2.5" />
                 {tag}
@@ -249,8 +250,9 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
             )}
           </div>
         </div>
+        </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center justify-end gap-1 pl-6 sm:pl-0">
           <SmoothSelect
             ariaLabel={`Change status for ${title}`}
             value={status}
@@ -526,7 +528,7 @@ export function TodoWorkspace({
     <div className="space-y-4">
       <form
         onSubmit={submit}
-        className="space-y-3 rounded-2xl border bg-card p-3.5 shadow-sm"
+        className="space-y-2.5 rounded-2xl border bg-card p-2.5 shadow-sm sm:space-y-3 sm:p-3.5"
       >
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -609,7 +611,7 @@ export function TodoWorkspace({
       </form>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border bg-card p-1 text-xs">
+        <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border bg-card p-1 text-[11px] sm:text-xs">
           {(["all", ...STATUS_OPTIONS] as const).map((opt) => (
             <button
               key={opt}

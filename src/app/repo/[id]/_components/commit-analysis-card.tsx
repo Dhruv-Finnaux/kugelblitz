@@ -401,7 +401,7 @@ export function CommitAnalysisPanel({
                   </button>
                   <Collapse open={isOpen}>
                     {file.patch ? (
-                      <div className="max-h-72 overflow-auto border-t bg-muted/20 font-mono text-[11px] leading-relaxed">
+                      <div className="max-h-72 overflow-auto border-t bg-muted/20 font-mono text-[10px] leading-relaxed sm:text-[11px]">
                         {file.patch.split("\n").map((line, lineIdx) => {
                           const isHunk = line.startsWith("@@");
                           const isAdd =
@@ -412,7 +412,7 @@ export function CommitAnalysisPanel({
                             <div
                               key={lineIdx}
                               className={cn(
-                                "whitespace-pre px-3 py-px",
+                                "whitespace-pre px-2 py-px sm:px-3",
                                 isHunk &&
                                   "bg-blue-500/10 text-blue-600 dark:text-blue-400",
                                 isAdd &&

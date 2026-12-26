@@ -53,10 +53,10 @@ export function RepositoryRecords({ repoId }: { repoId: number }) {
     tab === "todos" ? todoItems : tab === "testing" ? testingItems : reviewItems
 
   return (
-    <section className="w-full space-y-4 p-6 pb-16">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-normal">Repository workspace</h2>
+    <section className="w-full space-y-3 p-3.5 pb-12 sm:space-y-4 sm:p-6 sm:pb-16">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <h2 className="text-base font-normal sm:text-xl">Repository workspace</h2>
           {syncNotice === "saving" && (
             <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[11px] text-muted-foreground">
               <Loader2Icon className="size-3 animate-spin" />
@@ -71,36 +71,38 @@ export function RepositoryRecords({ repoId }: { repoId: number }) {
           )}
         </div>
 
-        <NextTabs
-          value={tab}
-          onValueChange={(next) => void setTabParam(next)}
-          shouldPersist={false}
-          delayTabs={false}
-          tabsClassNames={{
-            base: "flex-none p-0",
-            tabList: "rounded-xl p-0.5",
-            cursor: "rounded-[10px]",
-            tab: "h-7 rounded-[10px] px-2.5 text-xs",
-            panel: "hidden",
-          }}
-          tabs={[
-            {
-              value: "todos",
-              label: `Todos (${todoItems.length})`,
-              component: null,
-            },
-            {
-              value: "reviews",
-              label: `Reviews & findings (${reviewItems.length})`,
-              component: null,
-            },
-            {
-              value: "testing",
-              label: `Testing (${testingItems.length})`,
-              component: null,
-            },
-          ]}
-        />
+        <div className="max-w-full overflow-x-auto">
+          <NextTabs
+            value={tab}
+            onValueChange={(next) => void setTabParam(next)}
+            shouldPersist={false}
+            delayTabs={false}
+            tabsClassNames={{
+              base: "flex-none p-0",
+              tabList: "rounded-xl p-0.5",
+              cursor: "rounded-[10px]",
+              tab: "h-6 whitespace-nowrap rounded-[10px] px-2 text-[11px] sm:h-7 sm:px-2.5 sm:text-xs",
+              panel: "hidden",
+            }}
+            tabs={[
+              {
+                value: "todos",
+                label: `Todos (${todoItems.length})`,
+                component: null,
+              },
+              {
+                value: "reviews",
+                label: `Reviews & findings (${reviewItems.length})`,
+                component: null,
+              },
+              {
+                value: "testing",
+                label: `Testing (${testingItems.length})`,
+                component: null,
+              },
+            ]}
+          />
+        </div>
       </div>
 
       {records.isError && (

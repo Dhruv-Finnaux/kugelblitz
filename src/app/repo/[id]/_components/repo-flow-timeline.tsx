@@ -193,7 +193,7 @@ export function RepoFlowTimeline({
 
     return (
       <div className="space-y-3">
-        <div className="overflow-x-auto rounded-2xl border bg-card p-3">
+        <div className="overflow-x-auto rounded-2xl border bg-card p-2 sm:p-3">
           <div className="relative" style={{ width, height }}>
             <svg width={width} height={height} className="absolute left-0 top-0 overflow-visible" aria-hidden>
               {shownEdges.map((edge, i) => (
@@ -391,7 +391,7 @@ export function RepoFlowTimeline({
 
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto rounded-2xl border bg-card p-3">
+      <div className="overflow-x-auto rounded-2xl border bg-card p-2 sm:p-3">
         <div className="relative" style={{ minHeight: graphHeight, minWidth: left + graphWidth + 560 }}>
           <svg
             width={graphWidth}

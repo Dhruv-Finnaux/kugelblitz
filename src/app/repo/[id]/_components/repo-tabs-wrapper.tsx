@@ -518,15 +518,15 @@ export function RepoTabsWrapper({
   )
 
   return (
-    <div className="flex-1 overflow-y-auto pt-20">
-      <div className="w-full space-y-6 p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-normal">{repo.fullName}</h1>
+    <div className="flex-1 overflow-y-auto pt-16 sm:pt-20">
+      <div className="w-full space-y-4 p-3.5 sm:space-y-6 sm:p-6">
+        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-normal sm:text-2xl">{repo.fullName}</h1>
             {details?.description && (
-              <p className="mt-1 text-sm text-muted-foreground">{details.description}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground sm:mt-1 sm:text-sm">{details.description}</p>
             )}
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground sm:mt-2 sm:gap-3 sm:text-xs">
               {details?.language && (
                 <span className="inline-flex items-center gap-1">
                   <Code2Icon className="size-3.5" />
@@ -567,7 +567,7 @@ export function RepoTabsWrapper({
               href={details.html_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed px-4 py-2 text-sm font-normal transition-colors"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed px-3 py-1.5 text-xs font-normal transition-colors sm:px-4 sm:py-2 sm:text-sm"
             >
               <ExternalLinkIcon className="size-3.5" />
               Open on GitHub
@@ -799,7 +799,7 @@ export function RepoTabsWrapper({
                   base: "flex-none p-0",
                   tabList: "rounded-xl p-0.5",
                   cursor: "rounded-[10px]",
-                  tab: "h-7 rounded-[10px] px-2.5 text-xs",
+                  tab: "h-6 rounded-[10px] px-2 text-[11px] sm:h-7 sm:px-2.5 sm:text-xs",
                   panel: "hidden",
                 }}
                 tabs={[
@@ -835,8 +835,8 @@ export function RepoTabsWrapper({
               type="search"
               value={searchQuery}
               onChange={(e) => void setSearchQuery(e.target.value)}
-              placeholder="Search commits by SHA, message, author, or branch… (Press / or ⌘K)"
-              className="w-full rounded-xl border bg-card py-2 pl-9 pr-3 text-xs outline-none transition-colors focus:border-primary/50"
+              placeholder="Search commits by SHA, message, author, or branch…"
+              className="w-full rounded-xl border bg-card py-1.5 pl-8 pr-3 text-[11px] outline-none transition-colors focus:border-primary/50 sm:py-2 sm:pl-9 sm:text-xs"
             />
           </div>
 
@@ -939,7 +939,7 @@ export function RepoTabsWrapper({
                           return (
                             <li
                               key={commit.sha}
-                              className="relative pl-8"
+                              className="relative pl-6 sm:pl-8"
                               style={{
                                 animation: `heat-card-in 320ms ${Math.min(commitIndex, 12) * 20}ms ease-out both`,
                               }}
@@ -948,7 +948,7 @@ export function RepoTabsWrapper({
                                 <span
                                   aria-hidden
                                   className={cn(
-                                    "absolute left-3 border-l border-dashed border-border dark:border-white/50",
+                                    "absolute left-2 border-l border-dashed border-border dark:border-white/50 sm:left-3",
                                     isLast
                                       ? "top-0 h-5"
                                       : cn(
@@ -960,78 +960,80 @@ export function RepoTabsWrapper({
                               )}
                               <span
                                 aria-hidden
-                                className="absolute left-[6.75px] top-4 size-2.5 rounded-full border border-background p-1 dark:border-background"
+                                className="absolute left-[3.5px] top-4 size-2.5 rounded-full border border-background p-1 dark:border-background sm:left-[6.75px]"
                                 style={{ backgroundColor: dotColor }}
                               />
-                              <div className="overflow-hidden rounded-3xl border bg-card transition-colors">
+                              <div className="overflow-hidden rounded-2xl border bg-card transition-colors sm:rounded-3xl">
                                 <div
                                   onClick={() => setOpenSha(isOpen ? null : commit.sha)}
-                                  className="flex cursor-pointer items-start gap-3 px-4 py-3 pr-4"
+                                  className="flex cursor-pointer flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-start sm:gap-3 sm:px-4 sm:py-3"
                                 >
-                                  <ChevronRightIcon
-                                    className={cn(
-                                      "mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-200",
-                                      isOpen && "rotate-90",
-                                    )}
-                                  />
-                                  {commit.author && (
-                                    <Image
-                                      unoptimized
-                                      src={commit.author.avatar_url}
-                                      alt={commit.author.login}
-                                      width={28}
-                                      height={28}
-                                      className="mt-0.5 shrink-0 rounded-full"
+                                  <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-3">
+                                    <ChevronRightIcon
+                                      className={cn(
+                                        "mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 sm:mt-1 sm:size-4",
+                                        isOpen && "rotate-90",
+                                      )}
                                     />
-                                  )}
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-normal">
-                                      <Highlight text={subject} />
-                                    </p>
-                                    {body && (
-                                      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                                        {body}
-                                      </p>
+                                    {commit.author && (
+                                      <Image
+                                        unoptimized
+                                        src={commit.author.avatar_url}
+                                        alt={commit.author.login}
+                                        width={28}
+                                        height={28}
+                                        className="mt-0.5 size-6 shrink-0 rounded-full sm:size-7"
+                                      />
                                     )}
-                                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                      <span>
-                                        <Highlight
-                                          text={
-                                            commit.author?.login ?? commit.commit.author.name
-                                          }
-                                        />
-                                        {" · "}
-                                        {formatDistanceToNow(
-                                          new Date(commit.commit.author.date),
-                                          { addSuffix: true },
-                                        )}
-                                      </span>
-                                      {commitBranches.map((b) => {
-                                        const bColor =
-                                          branchColors.get(b) ?? colorForBranch(b)
-                                        return (
-                                          <span
-                                            key={b}
-                                            className="rounded-full px-1.5 py-px font-mono text-[10px]"
-                                            style={{
-                                              color: bColor,
-                                              background: `${bColor}1f`,
-                                            }}
-                                          >
-                                            <Highlight text={b} />
-                                          </span>
-                                        )
-                                      })}
+                                    <div className="min-w-0 flex-1">
+                                      <p className="truncate text-xs font-normal sm:text-sm">
+                                        <Highlight text={subject} />
+                                      </p>
+                                      {body && (
+                                        <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground sm:text-xs">
+                                          {body}
+                                        </p>
+                                      )}
+                                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground sm:gap-2 sm:text-xs">
+                                        <span>
+                                          <Highlight
+                                            text={
+                                              commit.author?.login ?? commit.commit.author.name
+                                            }
+                                          />
+                                          {" · "}
+                                          {formatDistanceToNow(
+                                            new Date(commit.commit.author.date),
+                                            { addSuffix: true },
+                                          )}
+                                        </span>
+                                        {commitBranches.map((b) => {
+                                          const bColor =
+                                            branchColors.get(b) ?? colorForBranch(b)
+                                          return (
+                                            <span
+                                              key={b}
+                                              className="rounded-full px-1.5 py-px font-mono text-[10px]"
+                                              style={{
+                                                color: bColor,
+                                                background: `${bColor}1f`,
+                                              }}
+                                            >
+                                              <Highlight text={b} />
+                                            </span>
+                                          )
+                                        })}
+                                      </div>
                                     </div>
                                   </div>
-                                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 pl-6 sm:gap-2 sm:pl-0">
                                     {review && (
                                       <ScorePill
                                         score={review.payload.score}
                                         verdict={review.payload.verdict}
                                       />
                                     )}
-                                    <span className="font-mono text-xs text-muted-foreground">
+                                    <span className="font-mono text-[11px] text-muted-foreground sm:text-xs">
                                       <Highlight text={commit.sha.slice(0, 7)} />
                                     </span>
                                     <Button
@@ -1051,7 +1053,7 @@ export function RepoTabsWrapper({
                                   </div>
                                 </div>
                                 <Collapse open={isOpen}>
-                                  <div className="px-4 pb-4">
+                                  <div className="px-3 pb-3 sm:px-4 sm:pb-4">
                                     <CommitAnalysisPanel
                                       repoId={repo.id}
                                       sha={commit.sha}
@@ -1130,7 +1132,7 @@ function DashedToggle({
       title={title}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 w-full shrink-0 items-center justify-between gap-2 rounded-lg border border-dashed bg-card px-2.5 text-xs font-normal transition-all duration-200",
+        "inline-flex h-8 w-full shrink-0 items-center justify-between gap-2 rounded-lg border border-dashed bg-card px-2 text-[11px] font-normal transition-all duration-200 sm:h-9 sm:px-2.5 sm:text-xs",
         on && "border-foreground/30",
       )}
     >
@@ -1168,9 +1170,9 @@ function Section({
   children: ReactNode
 }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 sm:space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-normal">{title}</h2>
+        <h2 className="text-xs font-normal sm:text-sm">{title}</h2>
         {action}
       </div>
       {children}
