@@ -5,6 +5,7 @@ import { formatDistanceToNow } from "date-fns"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { SmoothSelect } from "@/components/ui/smooth-select"
 import { Textarea } from "@/components/ui/textarea"
 import { Collapse } from "@/app/kugelblitz/_components/collapse"
 import type { CreateTodoInput, UpdateTodoInput } from "./use-optimistic-records"
@@ -250,23 +251,21 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          <select
-            aria-label={`Change status for ${title}`}
+          <SmoothSelect
+            ariaLabel={`Change status for ${title}`}
             value={status}
-            onChange={(e) =>
+            onValueChange={(next) =>
               onUpdate({
                 id: item.id,
-                status: e.target.value as TodoStatus,
+                status: next as TodoStatus,
               })
             }
-            className="rounded-lg border bg-background px-2 py-1 text-[11px] text-foreground transition-colors hover:bg-accent/40"
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {STATUS_META[opt].label}
-              </option>
-            ))}
-          </select>
+            options={STATUS_OPTIONS.map((opt) => ({
+              value: opt,
+              label: STATUS_META[opt].label,
+              dot: STATUS_META[opt].dot,
+            }))}
+          />
 
           <button
             type="button"
@@ -311,18 +310,18 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
                 className="text-xs"
               />
               <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Priority"
+                <SmoothSelect
+                  ariaLabel="Priority"
+                  size="sm"
+                  align="start"
+                  prefix="Priority:"
                   value={draftPriority}
-                  onChange={(e) => setDraftPriority(e.target.value as TodoPriority)}
-                  className="rounded-lg border bg-background px-2.5 py-1 text-xs"
-                >
-                  {PRIORITY_OPTIONS.map((p) => (
-                    <option key={p} value={p}>
-                      Priority: {PRIORITY_META[p].label}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(next) => setDraftPriority(next as TodoPriority)}
+                  options={PRIORITY_OPTIONS.map((p) => ({
+                    value: p,
+                    label: PRIORITY_META[p].label,
+                  }))}
+                />
                 <Input
                   value={draftTags}
                   onChange={(e) => setDraftTags(e.target.value)}
@@ -585,18 +584,19 @@ export function TodoWorkspace({
                   </button>
                 ))}
               </div>
-              <select
-                aria-label="Initial status"
+              <SmoothSelect
+                ariaLabel="Initial status"
+                size="sm"
+                align="start"
+                prefix="Status:"
                 value={status}
-                onChange={(e) => setStatus(e.target.value as TodoStatus)}
-                className="rounded-lg border bg-background px-2.5 py-1 text-xs"
-              >
-                {STATUS_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    Status: {STATUS_META[s].label}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(next) => setStatus(next as TodoStatus)}
+                options={STATUS_OPTIONS.map((s) => ({
+                  value: s,
+                  label: STATUS_META[s].label,
+                  dot: STATUS_META[s].dot,
+                }))}
+              />
               <Input
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
@@ -633,19 +633,21 @@ export function TodoWorkspace({
           ))}
         </div>
 
-        <select
-          aria-label="Filter by priority"
+        <SmoothSelect
+          ariaLabel="Filter by priority"
+          size="sm"
+          align="start"
           value={filterPriority}
-          onChange={(e) => setFilterPriority(e.target.value as TodoPriority | "all")}
-          className="h-8 rounded-xl border bg-card px-2.5 text-xs"
-        >
-          <option value="all">All priorities</option>
-          {PRIORITY_OPTIONS.map((p) => (
-            <option key={p} value={p}>
-              {PRIORITY_META[p].label}
-            </option>
-          ))}
-        </select>
+          onValueChange={(next) => setFilterPriority(next as TodoPriority | "all")}
+          className="bg-card"
+          options={[
+            { value: "all", label: "All priorities" },
+            ...PRIORITY_OPTIONS.map((p) => ({
+              value: p,
+              label: PRIORITY_META[p].label,
+            })),
+          ]}
+        />
 
         <div className="relative min-w-48 flex-1">
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />

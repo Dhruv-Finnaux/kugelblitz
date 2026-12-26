@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SmoothSelect } from "@/components/ui/smooth-select";
 import { Collapse } from "@/app/kugelblitz/_components/collapse";
 import type { FindingItem, GithubCommitDetail, RepoRecordItem } from "./types";
 import {
@@ -104,6 +105,8 @@ export function CommitAnalysisPanel({
   const detailQuery = useQuery<GithubCommitDetail>({
     queryKey: ["repo-commit-detail", repoId, sha],
     enabled: showFiles,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60 * 24 * 30,
     queryFn: async () => {
       const res = await fetch(`/api/repos/${repoId}/commits/${sha}`);
       const data = await res.json().catch(() => null);
@@ -259,25 +262,25 @@ export function CommitAnalysisPanel({
                             Todo
                           </button>
                           {finding.id && (
-                            <select
-                              aria-label={`Status of ${finding.title ?? "finding"}`}
-                              className="rounded-md border bg-background px-2 py-0.5 text-[11px]"
+                            <SmoothSelect
+                              ariaLabel={`Status of ${finding.title ?? "finding"}`}
                               value={statusValue}
-                              onChange={(e) =>
+                              onValueChange={(nextStatus) =>
                                 onUpdateFinding({
                                   id: review.id,
                                   findingId: finding.id!,
-                                  status: e.target.value as
+                                  status: nextStatus as
                                     | "open"
                                     | "resolved"
                                     | "future",
                                 })
                               }
-                            >
-                              <option value="open">Open</option>
-                              <option value="resolved">Resolved</option>
-                              <option value="future">Future</option>
-                            </select>
+                              options={[
+                                { value: "open", label: "Open", dot: "bg-amber-500" },
+                                { value: "resolved", label: "Resolved", dot: "bg-green-600" },
+                                { value: "future", label: "Future", dot: "bg-blue-600" },
+                              ]}
+                            />
                           )}
                         </div>
                       </div>
@@ -398,9 +401,35 @@ export function CommitAnalysisPanel({
                   </button>
                   <Collapse open={isOpen}>
                     {file.patch ? (
-                      <pre className="max-h-72 overflow-auto border-t bg-muted/30 p-2.5 font-mono text-[11px] leading-relaxed">
-                        {file.patch}
-                      </pre>
+                      <div className="max-h-72 overflow-auto border-t bg-muted/20 font-mono text-[11px] leading-relaxed">
+                        {file.patch.split("\n").map((line, lineIdx) => {
+                          const isHunk = line.startsWith("@@");
+                          const isAdd =
+                            line.startsWith("+") && !line.startsWith("+++");
+                          const isDel =
+                            line.startsWith("-") && !line.startsWith("---");
+                          return (
+                            <div
+                              key={lineIdx}
+                              className={cn(
+                                "whitespace-pre px-3 py-px",
+                                isHunk &&
+                                  "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+                                isAdd &&
+                                  "bg-green-500/10 text-green-700 dark:text-green-400",
+                                isDel &&
+                                  "bg-red-500/10 text-red-700 dark:text-red-400",
+                                !isHunk &&
+                                  !isAdd &&
+                                  !isDel &&
+                                  "text-foreground/80",
+                              )}
+                            >
+                              {line || " "}
+                            </div>
+                          );
+                        })}
+                      </div>
                     ) : (
                       <p className="border-t p-2 text-xs text-muted-foreground">
                         Patch unavailable (binary or large file).

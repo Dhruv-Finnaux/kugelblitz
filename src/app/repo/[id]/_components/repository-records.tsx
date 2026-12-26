@@ -5,6 +5,8 @@ import { useQueryState } from "nuqs"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
+import { SmoothSelect } from "@/components/ui/smooth-select"
+import { NextTabs } from "@/app/kugelblitz/_components/kugelblitz-tabs"
 import { ScorePill } from "./commit-analysis-card"
 import { TodoWorkspace } from "./todo-workspace"
 import { useOptimisticRecords, useRepoRecords } from "./use-optimistic-records"
@@ -68,29 +70,36 @@ export function RepositoryRecords({ repoId }: { repoId: number }) {
           )}
         </div>
 
-        <div className="flex gap-1.5 rounded-xl border bg-card p-1 text-xs">
-          {(
-            [
-              { id: "todos", label: `Todos (${todoItems.length})` },
-              { id: "reviews", label: `Reviews & findings (${reviewItems.length})` },
-              { id: "testing", label: `Testing (${testingItems.length})` },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => void setTabParam(item.id)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 transition-colors",
-                tab === item.id
-                  ? "bg-accent text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <NextTabs
+          value={tab}
+          onValueChange={(next) => void setTabParam(next)}
+          shouldPersist={false}
+          delayTabs={false}
+          tabsClassNames={{
+            base: "flex-none p-0",
+            tabList: "rounded-xl p-0.5",
+            cursor: "rounded-[10px]",
+            tab: "h-7 rounded-[10px] px-2.5 text-xs",
+            panel: "hidden",
+          }}
+          tabs={[
+            {
+              value: "todos",
+              label: `Todos (${todoItems.length})`,
+              component: null,
+            },
+            {
+              value: "reviews",
+              label: `Reviews & findings (${reviewItems.length})`,
+              component: null,
+            },
+            {
+              value: "testing",
+              label: `Testing (${testingItems.length})`,
+              component: null,
+            },
+          ]}
+        />
       </div>
 
       {records.isError && (
@@ -177,9 +186,8 @@ export function RepositoryRecords({ repoId }: { repoId: number }) {
                             {finding.severity} · {finding.title}
                           </span>
                           {finding.id && (
-                            <select
-                              aria-label={`Status of ${finding.title ?? "finding"}`}
-                              className="rounded-md border bg-background px-2 py-0.5 text-[11px]"
+                            <SmoothSelect
+                              ariaLabel={`Status of ${finding.title ?? "finding"}`}
                               value={
                                 finding.future
                                   ? "future"
@@ -187,21 +195,22 @@ export function RepositoryRecords({ repoId }: { repoId: number }) {
                                     ? "resolved"
                                     : "open"
                               }
-                              onChange={(event) =>
+                              onValueChange={(nextStatus) =>
                                 updateFinding.mutate({
                                   id,
                                   findingId: finding.id!,
-                                  status: event.target.value as
+                                  status: nextStatus as
                                     | "open"
                                     | "resolved"
                                     | "future",
                                 })
                               }
-                            >
-                              <option value="open">Open</option>
-                              <option value="resolved">Resolved</option>
-                              <option value="future">Future</option>
-                            </select>
+                              options={[
+                                { value: "open", label: "Open", dot: "bg-amber-500" },
+                                { value: "resolved", label: "Resolved", dot: "bg-green-600" },
+                                { value: "future", label: "Future", dot: "bg-blue-600" },
+                              ]}
+                            />
                           )}
                         </div>
                         {finding.problem && <p>{finding.problem}</p>}
