@@ -1,3 +1,4 @@
+import { cache } from "react"
 import { cookies } from "next/headers"
 import { connection } from "next/server"
 import { eq, sql } from "drizzle-orm"
@@ -20,10 +21,11 @@ export interface SessionUser {
 }
 
 /**
- * Returns the currently signed-in user by verifying the HMAC-signed session
- * cookie and loading the matching row from Postgres.
+ * Authoritative session lookup — verifies the HMAC-signed cookie AND confirms
+ * the user still exists in Postgres. Deduplicated per request with React cache().
+ * Use this for API routes, mutations, and any security-sensitive writes.
  */
-export async function getSession(): Promise<SessionUser | null> {
+export const getSession = cache(async (): Promise<SessionUser | null> => {
   await connection()
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value
@@ -43,7 +45,31 @@ export async function getSession(): Promise<SessionUser | null> {
 
   if (rows.length === 0) return null
   return rows[0]
-}
+})
+
+/**
+ * Fast read-only session helper for UI page shells. Trusts the HMAC-signed
+ * session cookie when profile metadata is embedded, avoiding a Postgres
+ * round-trip on every navigation. Falls back to getSession() for older cookies.
+ */
+export const getSessionRead = cache(async (): Promise<SessionUser | null> => {
+  await connection()
+  const cookieStore = await cookies()
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value
+  const payload = await verifySessionToken(token)
+  if (!payload) return null
+
+  if (typeof payload.githubLogin === "string") {
+    return {
+      id: payload.userId,
+      githubId: payload.githubId,
+      githubLogin: payload.githubLogin,
+      avatarUrl: payload.avatarUrl ?? null,
+    }
+  }
+
+  return getSession()
+})
 
 /**
  * Upserts a GitHub user into the `users` table on sign-in.
@@ -78,13 +104,28 @@ export async function upsertGithubUser(githubUser: GithubUser): Promise<SessionU
 }
 
 /**
- * Signs a session token for the given user and writes the HttpOnly cookie.
+ * Signs a session token for the given user (embedding profile metadata for fast read paths).
  */
-export async function createSessionCookie(user: { id: number; githubId: number }): Promise<string> {
-  return signSessionToken({ userId: user.id, githubId: user.githubId })
+export async function createSessionCookie(user: {
+  id: number
+  githubId: number
+  githubLogin?: string
+  avatarUrl?: string | null
+}): Promise<string> {
+  return signSessionToken({
+    userId: user.id,
+    githubId: user.githubId,
+    githubLogin: user.githubLogin,
+    avatarUrl: user.avatarUrl ?? null,
+  })
 }
 
-export async function setSessionCookie(user: { id: number; githubId: number }): Promise<void> {
+export async function setSessionCookie(user: {
+  id: number
+  githubId: number
+  githubLogin?: string
+  avatarUrl?: string | null
+}): Promise<void> {
   const cookieStore = await cookies()
   const token = await createSessionCookie(user)
   cookieStore.set(SESSION_COOKIE_NAME, token, sessionCookieOptions())

@@ -4,6 +4,8 @@ export const SESSION_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
 export interface SessionPayload {
   userId: number
   githubId: number
+  githubLogin?: string
+  avatarUrl?: string | null
   exp: number
 }
 
@@ -63,11 +65,15 @@ export function sessionCookieOptions() {
 export async function signSessionToken(input: {
   userId: number
   githubId: number
+  githubLogin?: string
+  avatarUrl?: string | null
 }): Promise<string> {
   const secret = getSessionSecret()
   const payload: SessionPayload = {
     userId: input.userId,
     githubId: input.githubId,
+    githubLogin: input.githubLogin,
+    avatarUrl: input.avatarUrl ?? null,
     exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE,
   }
   const encodedPayload = toBase64Url(encoder.encode(JSON.stringify(payload)))
@@ -116,6 +122,12 @@ export async function verifySessionToken(token: string | undefined): Promise<Ses
     return {
       userId: parsed.userId,
       githubId: parsed.githubId,
+      githubLogin:
+        typeof parsed.githubLogin === "string" ? parsed.githubLogin : undefined,
+      avatarUrl:
+        typeof parsed.avatarUrl === "string" || parsed.avatarUrl === null
+          ? parsed.avatarUrl
+          : undefined,
       exp: parsed.exp,
     }
   } catch {

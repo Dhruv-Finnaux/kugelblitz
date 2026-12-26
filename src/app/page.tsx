@@ -1,5 +1,5 @@
 import { Suspense } from "react"
-import { getSession } from "@/lib/auth"
+import { getSessionRead } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { LoadingIndicatorView } from "@/components/loading-indicator-view"
 
@@ -12,7 +12,7 @@ export default function Home() {
 }
 
 async function HomeRedirect() {
-  const session = await getSession()
+  const session = await getSessionRead()
   if (!session) return redirect("/login")
   return redirect("/repos")
 }

@@ -2,10 +2,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Nav } from "@/components/nav";
 import { LoadingIndicatorView } from "@/components/loading-indicator-view";
-import { getSession } from "@/lib/auth";
+import { getSessionRead } from "@/lib/auth";
 import { getUserAiConfigPublic } from "@/lib/ai-config";
 import { UserAvatar } from "@/components/user-avatar";
 import { AiSettingsCard } from "./_components/ai-settings-card";
+import { SignOutButton } from "./_components/sign-out-button";
 
 export const metadata = { title: "Profile – Kugelblitz" };
 
@@ -18,7 +19,7 @@ export default function ProfilePage() {
 }
 
 async function ProfileContent() {
-  const user = await getSession();
+  const user = await getSessionRead();
   if (!user) redirect("/login");
   const aiConfig = await getUserAiConfigPublic(user.id);
   return (
@@ -40,14 +41,7 @@ async function ProfileContent() {
                 <p className="text-xs text-muted-foreground">GitHub account</p>
               </div>
             </div>
-            <form action="/auth/logout" method="post">
-              <button
-                type="submit"
-                className="rounded-xl border border-dashed px-4 py-2 text-sm"
-              >
-                Sign out
-              </button>
-            </form>
+            <SignOutButton />
           </div>
 
           <AiSettingsCard initialConfig={aiConfig} />

@@ -12,6 +12,7 @@ const PERSISTED_PREFIXES = new Set([
   "repo-commits",
   "repo-commit-detail",
   "repo-records",
+  "records",
 ])
 
 export interface PersistedQueryEntry {
@@ -116,6 +117,22 @@ export async function idbDeleteEntry(key: string): Promise<void> {
     try {
       const tx = db.transaction(STORE_NAME, "readwrite")
       tx.objectStore(STORE_NAME).delete(key)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => resolve()
+    } catch {
+      resolve()
+    }
+  })
+}
+
+export async function idbClearEntries(): Promise<void> {
+  const db = await openDb()
+  if (!db) return
+
+  return new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, "readwrite")
+      tx.objectStore(STORE_NAME).clear()
       tx.oncomplete = () => resolve()
       tx.onerror = () => resolve()
     } catch {

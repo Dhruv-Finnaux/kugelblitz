@@ -32,7 +32,12 @@ export async function GET(request: Request) {
     const accessToken = await exchangeCode(code)
     const githubUser = await getGithubUser(accessToken)
     const user = await upsertGithubUser(githubUser)
-    const token = await createSessionCookie({ id: user.id, githubId: user.githubId })
+    const token = await createSessionCookie({
+      id: user.id,
+      githubId: user.githubId,
+      githubLogin: user.githubLogin,
+      avatarUrl: user.avatarUrl,
+    })
 
     const response = NextResponse.redirect(`${appUrl}/`)
     response.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions())
