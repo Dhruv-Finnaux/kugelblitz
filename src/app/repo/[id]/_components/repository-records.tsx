@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { useQueryState } from "nuqs"
+import { format } from "date-fns"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
@@ -154,7 +155,7 @@ export function RepositoryRecords({ repoId }: { repoId: number }) {
                         ? `${payload.provider} · ${payload.model}`
                         : null,
                       payload.generatedAt
-                        ? new Date(payload.generatedAt).toLocaleString()
+                        ? format(new Date(payload.generatedAt), "MMM d, yyyy · HH:mm")
                         : null,
                     ]
                       .filter(Boolean)

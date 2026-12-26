@@ -43,9 +43,9 @@ export function ConnectReposClient({ repos }: ConnectReposClientProps) {
       .filter((t): t is number => typeof t === "number" && !Number.isNaN(t))
     if (timestamps.length === 0) return null
     const min = Math.min(...timestamps)
-    const max = Math.max(...timestamps, now)
+    const max = Math.max(...timestamps)
     return { min, max, span: Math.max(max - min, 1) }
-  }, [repos, now])
+  }, [repos])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -224,8 +224,8 @@ export function ConnectReposClient({ repos }: ConnectReposClientProps) {
                                   repo.private ? "bg-amber-500/70" : "bg-primary/70",
                                 )}
                                 style={{
-                                  left: `${startPct}%`,
-                                  width: `${Math.max(endPct - startPct, 2)}%`,
+                                  left: `${startPct.toFixed(2)}%`,
+                                  width: `${Math.max(endPct - startPct, 2).toFixed(2)}%`,
                                 }}
                               />
                             </div>

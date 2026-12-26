@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { format } from "date-fns"
 import { useQueryClient } from "@tanstack/react-query"
 import type { Repository } from "@/lib/repositories"
 
@@ -54,7 +55,7 @@ export function RepoCardLink({ repo }: { repo: Repository }) {
       <div className="min-w-0 flex-1">
         <p className="truncate font-normal">{repo.fullName}</p>
         <p className="text-xs text-muted-foreground">
-          Connected {new Date(repo.connectedAt).toLocaleDateString()}
+          Connected {format(new Date(repo.connectedAt), "MMM d, yyyy")}
         </p>
       </div>
     </Link>
