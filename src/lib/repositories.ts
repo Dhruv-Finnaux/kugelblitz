@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm"
 import { db } from "./db"
-import { repositories } from "@/db/schema"
+import { repositories, repositoryRecords } from "@/db/schema"
 
 export interface Repository {
   id: number
@@ -9,6 +9,13 @@ export interface Repository {
   fullName: string
   defaultBranch: string | null
   connectedAt: string
+}
+
+export interface RepositoryWithStats extends Repository {
+  openTodos: number
+  doneTodos: number
+  reviewCount: number
+  lastRecordAt: string | null
 }
 
 const repoColumns = {
@@ -26,6 +33,42 @@ export async function getUserRepositories(userId: number): Promise<Repository[]>
     .from(repositories)
     .where(and(eq(repositories.userId, userId), isNull(repositories.disconnectedAt)))
     .orderBy(desc(repositories.connectedAt))
+}
+
+export async function getUserRepositoriesWithStats(
+  userId: number,
+): Promise<RepositoryWithStats[]> {
+  const repos = await getUserRepositories(userId)
+  if (repos.length === 0) return []
+
+  const counts = await db
+    .select({
+      repositoryId: repositoryRecords.repositoryId,
+      openTodos: sql<number>`count(*) filter (where ${repositoryRecords.kind} = 'todo' and coalesce(${repositoryRecords.payload}->>'status', 'todo') <> 'done')::int`,
+      doneTodos: sql<number>`count(*) filter (where ${repositoryRecords.kind} = 'todo' and ${repositoryRecords.payload}->>'status' = 'done')::int`,
+      reviewCount: sql<number>`count(*) filter (where ${repositoryRecords.kind} = 'review')::int`,
+      lastRecordAt: sql<string | null>`max(${repositoryRecords.updatedAt})::text`,
+    })
+    .from(repositoryRecords)
+    .where(
+      sql`${repositoryRecords.repositoryId} in (${sql.join(
+        repos.map((r) => sql`${r.id}`),
+        sql`, `,
+      )})`,
+    )
+    .groupBy(repositoryRecords.repositoryId)
+
+  const byRepo = new Map(counts.map((c) => [Number(c.repositoryId), c]))
+  return repos.map((repo) => {
+    const stat = byRepo.get(repo.id)
+    return {
+      ...repo,
+      openTodos: stat?.openTodos ?? 0,
+      doneTodos: stat?.doneTodos ?? 0,
+      reviewCount: stat?.reviewCount ?? 0,
+      lastRecordAt: stat?.lastRecordAt ?? null,
+    }
+  })
 }
 
 export async function connectRepository(
