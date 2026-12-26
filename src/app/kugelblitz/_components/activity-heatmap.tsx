@@ -401,7 +401,7 @@ export function ActivityHeatmap({
         <button
           type="button"
           onClick={() => setShown((n) => n + PAGE)}
-          className="w-full cursor-pointer rounded-xl border border-dashed py-2 text-xs text-muted-foreground hover:bg-accent/30"
+          className="w-full cursor-pointer rounded-xl border border-dashed py-2 text-xs text-muted-foreground"
         >
           Show more contributors ({authors.length - shown} left)
         </button>

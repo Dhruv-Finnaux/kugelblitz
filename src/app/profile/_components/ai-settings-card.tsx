@@ -344,7 +344,7 @@ export function AiSettingsCard({ initialConfig }: { initialConfig: AiConfigPubli
                 type="button"
                 aria-expanded={isExpanded}
                 onClick={() => setDetailsOpen((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-md border border-dashed px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-dashed px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span>{detailsOpen ? "Hide" : "Configure"}</span>
                 <ChevronDownIcon

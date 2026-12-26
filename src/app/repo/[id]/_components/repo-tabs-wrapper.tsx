@@ -567,7 +567,7 @@ export function RepoTabsWrapper({
               href={details.html_url}
               target="_blank"
               rel="noreferrer"
-              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-dashed px-3 py-2 text-xs font-normal transition-colors hover:bg-accent hover:text-blue-600"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed px-4 py-2 text-sm font-normal transition-colors"
             >
               <ExternalLinkIcon className="size-3.5" />
               Open on GitHub
