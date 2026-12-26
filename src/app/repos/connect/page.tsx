@@ -31,22 +31,22 @@ async function ConnectRepoContent() {
     <div className="h-dvh overflow-y-auto">
       <Nav user={session} />
       <div className="mx-auto max-w-3xl space-y-6 p-6 pt-24">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/repos"
-          className="flex size-8 items-center justify-center rounded-lg border text-muted-foreground hover:bg-accent"
-          aria-label="Back"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-normal">Choose a repository</h1>
           <p className="text-sm text-muted-foreground">
             Select a GitHub repository to connect to Kugelblitz.
           </p>
         </div>
+        <Link
+          href="/repos"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed px-4 py-2 text-sm transition-colors"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          Back
+        </Link>
       </div>
 
       <ConnectReposClient repos={repos} />
