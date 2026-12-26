@@ -18,8 +18,8 @@ export function Nav({ user, currentRepo }: { user: SessionUser; currentRepo?: Re
           <Image src="/kugelblitz.png" alt="" width={32} height={32} className="size-8 object-contain" />
         </Link>
         <nav className="flex items-center gap-1" aria-label="Main navigation">
-          <Link href="/repos" aria-current={reposActive ? "page" : undefined} className={`rounded-lg px-3 py-1.5 text-sm hover:bg-accent hover:text-foreground ${reposActive ? "font-normal text-black" : "text-muted-foreground"}`}>Repos</Link>
-          <Link href="/skills" aria-current={skillsActive ? "page" : undefined} className={`rounded-lg px-3 py-1.5 text-sm hover:bg-accent hover:text-foreground ${skillsActive ? "font-normal text-black" : "text-muted-foreground"}`}>Skills</Link>
+          <Link href="/repos" aria-current={reposActive ? "page" : undefined} className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm hover:text-foreground ${reposActive ? "font-normal text-foreground" : "text-muted-foreground"}`}>Repos</Link>
+          <Link href="/skills" aria-current={skillsActive ? "page" : undefined} className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm hover:text-foreground ${skillsActive ? "font-normal text-foreground" : "text-muted-foreground"}`}>Skills</Link>
         </nav>
         {currentRepo && (
           <span
@@ -29,7 +29,7 @@ export function Nav({ user, currentRepo }: { user: SessionUser; currentRepo?: Re
             {currentRepo.fullName}
           </span>
         )}
-        <Link href="/profile" aria-label="Your profile" className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-accent">
+        <Link href="/profile" aria-label="Your profile" className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full">
           <UserAvatar githubId={user.githubId} size={28} />
         </Link>
       </div>

@@ -26,7 +26,7 @@ async function ProfileContent() {
     <div className="flex h-dvh flex-col overflow-hidden">
       <Nav user={user} />
       <main className="flex-1 overflow-y-auto p-6 pt-24">
-        <div className="mx-auto max-w-2xl space-y-6">
+        <div className="w-full space-y-6">
           <div>
             <h1 className="text-xl font-normal">Your profile</h1>
             <p className="mt-1 text-sm text-muted-foreground">

@@ -507,7 +507,7 @@ export function AiSettingsCard({ initialConfig }: { initialConfig: AiConfigPubli
           </div>
           <Button
             type="submit"
-            className="bg-blue-600 text-white hover:bg-blue-700"
+            className="bg-blue-600 text-white hover:text-white"
             size="sm"
             loading={saveMutation.isPending}
           >

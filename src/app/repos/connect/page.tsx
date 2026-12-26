@@ -30,7 +30,7 @@ async function ConnectRepoContent() {
   return (
     <div className="h-dvh overflow-y-auto">
       <Nav user={session} />
-      <div className="mx-auto max-w-3xl space-y-6 p-6 pt-24">
+      <div className="w-full space-y-6 p-6 pt-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-normal">Choose a repository</h1>

@@ -135,14 +135,11 @@ export function ConnectReposClient({ repos }: ConnectReposClientProps) {
         <div className="space-y-6">
           {groupedByYear.map((group) => (
             <section key={group.year} className="space-y-3">
-              <div className="flex items-center gap-3">
-                <span className="rounded-full border border-dashed bg-card px-3 py-0.5 font-mono text-xs text-muted-foreground">
-                  {group.year}
-                </span>
-                <div className="h-px flex-1 border-t border-dashed" />
-              </div>
+              <h2 className="font-mono text-sm font-normal text-muted-foreground">
+                {group.year}
+              </h2>
 
-              <ol className="relative ml-3 space-y-3 border-l border-dashed pl-6">
+              <ol className="relative ml-2 space-y-3 border-l border-dashed pl-6">
                 {group.repos.map((repo) => {
                   const created = repoCreatedDate(repo)
                   const lastActivity = repoActivityDate(repo)
@@ -174,12 +171,7 @@ export function ConnectReposClient({ repos }: ConnectReposClientProps) {
                     <li key={repo.id} className="relative">
                       <span
                         aria-hidden
-                        className={cn(
-                          "absolute -left-[29.5px] top-5 size-2.5 rounded-full border-2 border-background ring-1",
-                          repo.private
-                            ? "bg-amber-500 ring-amber-500/40"
-                            : "bg-primary ring-primary/40",
-                        )}
+                        className="absolute -left-6 top-[62px] size-2.5 -translate-x-1/2 rounded-full border-2 border-white bg-blue-600 ring-1 ring-blue-600"
                       />
 
                       <div className="space-y-2.5 rounded-2xl border bg-card p-4 transition-colors hover:border-foreground/20">

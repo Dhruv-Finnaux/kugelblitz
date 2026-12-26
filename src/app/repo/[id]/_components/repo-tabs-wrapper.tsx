@@ -84,7 +84,7 @@ interface RepoTabsWrapperProps {
 function RepoSkeleton() {
   return (
     <div className="flex-1 overflow-y-auto pt-20">
-      <div className="mx-auto max-w-5xl space-y-6 p-6">
+      <div className="w-full space-y-6 p-6">
         <div className="space-y-2">
           <Skeleton className="h-8 w-64" />
           <Skeleton className="h-4 w-96 max-w-full" />
@@ -471,7 +471,7 @@ export function RepoTabsWrapper({
       <div className="flex-1 overflow-y-auto pt-20">
         <div
           role="alert"
-          className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-sm"
+          className="mx-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-sm"
         >
           <div className="space-y-1">
             <p className="font-normal text-foreground">
@@ -519,7 +519,7 @@ export function RepoTabsWrapper({
 
   return (
     <div className="flex-1 overflow-y-auto pt-20">
-      <div className="mx-auto max-w-5xl space-y-6 p-6">
+      <div className="w-full space-y-6 p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-normal">{repo.fullName}</h1>

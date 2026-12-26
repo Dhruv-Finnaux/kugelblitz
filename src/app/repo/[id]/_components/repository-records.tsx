@@ -53,7 +53,7 @@ export function RepositoryRecords({ repoId }: { repoId: number }) {
     tab === "todos" ? todoItems : tab === "testing" ? testingItems : reviewItems
 
   return (
-    <section className="mx-auto max-w-5xl space-y-4 p-6 pb-16">
+    <section className="w-full space-y-4 p-6 pb-16">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 className="text-xl font-normal">Repository workspace</h2>
