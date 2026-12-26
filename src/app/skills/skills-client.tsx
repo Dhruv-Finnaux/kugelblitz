@@ -219,15 +219,15 @@ export function SkillsClient({ initialSkills }: SkillsClientProps) {
             </li>
           ) : (
             <li key={skill.id}>
-              <Card className="p-4">
-                <div className="mb-2 flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-normal">{skill.name}</h3>
-                    <p className="text-xs text-muted-foreground">
+              <Card className="p-3 sm:p-4">
+                <div className="mb-2 flex items-start justify-between gap-2 sm:gap-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-normal sm:text-base">{skill.name}</h3>
+                    <p className="text-[11px] text-muted-foreground sm:text-xs">
                       Updated {formatDistanceToNow(new Date(skill.updatedAt), { addSuffix: true })}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
                     <button
                       type="button"
                       title="Export as Markdown"
@@ -235,7 +235,7 @@ export function SkillsClient({ initialSkills }: SkillsClientProps) {
                       className="flex items-center gap-1 rounded-lg p-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <DownloadIcon className="size-3.5" />
-                      Export
+                      <span className="hidden sm:inline">Export</span>
                     </button>
                     <button
                       type="button"
@@ -244,7 +244,7 @@ export function SkillsClient({ initialSkills }: SkillsClientProps) {
                       className="flex items-center gap-1 rounded-lg p-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <PencilIcon className="size-3.5" />
-                      Edit
+                      <span className="hidden sm:inline">Edit</span>
                     </button>
                     <button
                       type="button"
@@ -253,11 +253,11 @@ export function SkillsClient({ initialSkills }: SkillsClientProps) {
                       className="flex items-center gap-1 rounded-lg p-1.5 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2Icon className="size-3.5" />
-                      Delete
+                      <span className="hidden sm:inline">Delete</span>
                     </button>
                   </div>
                 </div>
-                <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap font-mono text-xs text-muted-foreground">
+                <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap font-mono text-[11px] text-muted-foreground sm:max-h-48 sm:text-xs">
                   {skill.content}
                 </pre>
               </Card>

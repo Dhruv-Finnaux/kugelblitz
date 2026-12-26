@@ -310,16 +310,16 @@ export function AiSettingsCard({ initialConfig }: { initialConfig: AiConfigPubli
   }
 
   return (
-    <section className="rounded-2xl border bg-card p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="rounded-2xl border bg-card p-3.5 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <SparklesIcon className="size-4 text-transparent fill-blue-600" />
-            <h2 className="text-base font-normal">AI Commit Analysis</h2>
+            <SparklesIcon className="size-3.5 text-transparent fill-blue-600 sm:size-4" />
+            <h2 className="text-sm font-normal sm:text-base">AI Commit Analysis</h2>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground sm:text-xs">
             Connect your own API key to analyse commits with full diff context and commit history.
-            <br />
+            <br className="hidden sm:inline" />{" "}
             Keys are encrypted at rest with AES-256-GCM and never exposed back to the browser.
           </p>
         </div>

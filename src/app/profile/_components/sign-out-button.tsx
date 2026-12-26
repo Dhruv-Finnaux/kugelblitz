@@ -26,7 +26,7 @@ export function SignOutButton() {
       <button
         type="submit"
         disabled={signingOut}
-        className="cursor-pointer rounded-xl border border-dashed px-4 py-2 text-sm disabled:opacity-50"
+        className="cursor-pointer rounded-xl border border-dashed px-3 py-1.5 text-xs disabled:opacity-50 sm:px-4 sm:py-2 sm:text-sm"
       >
         {signingOut ? "Signing out…" : "Sign out"}
       </button>

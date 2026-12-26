@@ -22,11 +22,11 @@ async function SkillsContent() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <Nav user={session} />
-      <div className="flex-1 overflow-y-auto pt-20">
-        <div className="w-full space-y-6 p-6">
+      <div className="flex-1 overflow-y-auto pt-16 sm:pt-20">
+        <div className="w-full space-y-4 p-3.5 sm:space-y-6 sm:p-6">
           <div>
-            <h1 className="text-xl font-normal">Skills</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-lg font-normal sm:text-xl">Skills</h1>
+            <p className="text-xs text-muted-foreground sm:text-sm">
               Markdown notes and playbooks you can reference or export.
             </p>
           </div>

@@ -25,20 +25,20 @@ async function ProfileContent() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <Nav user={user} />
-      <main className="flex-1 overflow-y-auto p-6 pt-24">
-        <div className="w-full space-y-6">
+      <main className="flex-1 overflow-y-auto p-3.5 pt-16 sm:p-6 sm:pt-24">
+        <div className="w-full space-y-4 sm:space-y-6">
           <div>
-            <h1 className="text-xl font-normal">Your profile</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h1 className="text-lg font-normal sm:text-xl">Your profile</h1>
+            <p className="mt-0.5 text-xs text-muted-foreground sm:mt-1 sm:text-sm">
               Manage your connected GitHub account and AI analysis credentials.
             </p>
           </div>
-          <div className="flex items-center justify-between gap-4 p-5">
-            <div className="flex items-center gap-4">
-              <UserAvatar githubId={user.githubId} size={56} />
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:gap-4 sm:p-5">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <UserAvatar githubId={user.githubId} size={44} />
               <div>
-                <p className="font-normal">{user.githubLogin}</p>
-                <p className="text-xs text-muted-foreground">GitHub account</p>
+                <p className="text-sm font-normal sm:text-base">{user.githubLogin}</p>
+                <p className="text-[11px] text-muted-foreground sm:text-xs">GitHub account</p>
               </div>
             </div>
             <SignOutButton />
