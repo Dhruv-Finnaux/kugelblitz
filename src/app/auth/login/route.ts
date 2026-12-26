@@ -1,26 +1,27 @@
-import { createClient } from "@/lib/supabase/server"
+import { randomBytes } from "node:crypto"
 import { NextResponse } from "next/server"
+import { getGithubAuthUrl } from "@/lib/github"
 
 /**
- * Initiates GitHub OAuth via Supabase Auth.
- * Supabase handles state generation, PKCE, and cookie management automatically.
+ * Initiates direct GitHub OAuth sign-in using our configured GitHub OAuth app.
  */
 export async function GET() {
-  const supabase = await createClient()
   const appUrl = process.env.APP_URL ?? "http://localhost:3000"
 
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "github",
-    options: {
-      redirectTo: `${appUrl}/auth/callback`,
-      scopes: "read:user user:email",
-    },
-  })
-
-  if (error || !data.url) {
+  try {
+    const state = randomBytes(16).toString("hex")
+    const authUrl = getGithubAuthUrl(state, ["read:user", "user:email"])
+    const response = NextResponse.redirect(authUrl)
+    response.cookies.set("oauth_state", state, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 600,
+      path: "/",
+    })
+    return response
+  } catch (error) {
     console.error("OAuth init error:", error)
     return NextResponse.redirect(`${appUrl}/login?error=oauth_init_failed`)
   }
-
-  return NextResponse.redirect(data.url)
 }

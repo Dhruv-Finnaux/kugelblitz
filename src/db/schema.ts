@@ -7,7 +7,6 @@ import {
   text,
   timestamp,
   unique,
-  uuid,
 } from "drizzle-orm/pg-core"
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -18,7 +17,6 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 
 export const users = pgTable("users", {
   id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-  supabaseId: uuid("supabase_id").unique(),
   githubId: bigint("github_id", { mode: "number" }).notNull().unique(),
   githubLogin: text("github_login").notNull(),
   avatarUrl: text("avatar_url"),

@@ -1,14 +1,34 @@
-import { updateSession } from "@/lib/supabase/middleware"
 import { NextResponse, type NextRequest } from "next/server"
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session"
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  if (process.env.NODE_ENV === "production" && (pathname === "/kugelblitz" || pathname.startsWith("/kugelblitz/"))) {
+  if (
+    process.env.NODE_ENV === "production" &&
+    (pathname === "/kugelblitz" || pathname.startsWith("/kugelblitz/"))
+  ) {
     return new NextResponse(null, { status: 404 })
   }
 
-  return await updateSession(request)
+  if (
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/api/")
+  ) {
+    return NextResponse.next()
+  }
+
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value
+  const session = await verifySessionToken(token)
+
+  if (!session) {
+    const url = request.nextUrl.clone()
+    url.pathname = "/login"
+    return NextResponse.redirect(url)
+  }
+
+  return NextResponse.next()
 }
 
 export default proxy

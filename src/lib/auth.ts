@@ -1,8 +1,15 @@
-import { createClient } from "@/lib/supabase/server"
+import { cookies } from "next/headers"
 import { connection } from "next/server"
-import { sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { db } from "./db"
 import { users } from "@/db/schema"
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+  signSessionToken,
+  verifySessionToken,
+} from "./session"
+import type { GithubUser } from "./github"
 
 export interface SessionUser {
   /** Internal DB user id (from our users table) */
@@ -10,49 +17,50 @@ export interface SessionUser {
   githubId: number
   githubLogin: string
   avatarUrl: string | null
-  /** Supabase Auth UUID (sub) */
-  supabaseId: string
 }
 
 /**
- * Returns the currently signed-in user by reading the Supabase Auth session.
- * Supabase Auth is the source of truth for authentication; we look up the
- * matching row in our `users` table using the GitHub user id stored in
- * user_metadata during the OAuth callback.
+ * Returns the currently signed-in user by verifying the HMAC-signed session
+ * cookie and loading the matching row from Postgres.
  */
 export async function getSession(): Promise<SessionUser | null> {
   await connection()
-  const supabase = await createClient()
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser()
+  const cookieStore = await cookies()
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value
+  const payload = await verifySessionToken(token)
+  if (!payload) return null
 
-  if (error || !user) return null
+  const rows = await db
+    .select({
+      id: users.id,
+      githubId: users.githubId,
+      githubLogin: users.githubLogin,
+      avatarUrl: users.avatarUrl,
+    })
+    .from(users)
+    .where(eq(users.id, payload.userId))
+    .limit(1)
 
-  const githubId = user.user_metadata?.provider_id
-    ? Number(user.user_metadata.provider_id)
-    : user.user_metadata?.user_name
-      ? null
-      : null
+  if (rows.length === 0) return null
+  return rows[0]
+}
 
-  if (!githubId) return null
-
-  // Upsert the user row so it always exists (handles first sign-in and updates)
+/**
+ * Upserts a GitHub user into the `users` table on sign-in.
+ */
+export async function upsertGithubUser(githubUser: GithubUser): Promise<SessionUser> {
   const rows = await db
     .insert(users)
     .values({
-      supabaseId: user.id,
-      githubId,
-      githubLogin: user.user_metadata?.user_name ?? user.user_metadata?.preferred_username ?? "",
-      avatarUrl: user.user_metadata?.avatar_url ?? null,
+      githubId: githubUser.id,
+      githubLogin: githubUser.login,
+      avatarUrl: githubUser.avatar_url ?? null,
     })
     .onConflictDoUpdate({
       target: users.githubId,
       set: {
-        supabaseId: user.id,
-        githubLogin: user.user_metadata?.user_name ?? user.user_metadata?.preferred_username ?? "",
-        avatarUrl: user.user_metadata?.avatar_url ?? null,
+        githubLogin: githubUser.login,
+        avatarUrl: githubUser.avatar_url ?? null,
         updatedAt: sql`now()`,
       },
     })
@@ -63,21 +71,29 @@ export async function getSession(): Promise<SessionUser | null> {
       avatarUrl: users.avatarUrl,
     })
 
-  if (rows.length === 0) return null
-  const row = rows[0]
-  return {
-    id: row.id,
-    githubId: row.githubId,
-    githubLogin: row.githubLogin,
-    avatarUrl: row.avatarUrl,
-    supabaseId: user.id,
+  if (rows.length === 0) {
+    throw new Error("Failed to upsert user record")
   }
+  return rows[0]
 }
 
 /**
- * Sign out the current user from Supabase Auth.
+ * Signs a session token for the given user and writes the HttpOnly cookie.
+ */
+export async function createSessionCookie(user: { id: number; githubId: number }): Promise<string> {
+  return signSessionToken({ userId: user.id, githubId: user.githubId })
+}
+
+export async function setSessionCookie(user: { id: number; githubId: number }): Promise<void> {
+  const cookieStore = await cookies()
+  const token = await createSessionCookie(user)
+  cookieStore.set(SESSION_COOKIE_NAME, token, sessionCookieOptions())
+}
+
+/**
+ * Sign out the current user by clearing the session cookie.
  */
 export async function signOut(): Promise<void> {
-  const supabase = await createClient()
-  await supabase.auth.signOut()
+  const cookieStore = await cookies()
+  cookieStore.delete(SESSION_COOKIE_NAME)
 }
