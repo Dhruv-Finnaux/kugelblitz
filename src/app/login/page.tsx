@@ -10,18 +10,18 @@ export default function LoginPage({
 }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-background p-4">
-      <div className="w-full max-w-sm space-y-6">
+      <div className="w-full max-w-sm space-y-4 sm:space-y-6">
         <div className="text-center">
           <Image
             src="/kugelblitz.png"
             alt=""
             width={1000}
             height={1000}
-            className="mx-auto mb-2 size-20 object-contain"
+            className="mx-auto mb-2 size-14 object-contain sm:size-20"
             priority
           />
-          <h1 className="text-2xl font-normal tracking-tight">Kugelblitz</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="text-xl font-normal tracking-tight sm:text-2xl">Kugelblitz</h1>
+          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
             Your connected repository workspace
           </p>
         </div>
@@ -31,8 +31,8 @@ export default function LoginPage({
         </Suspense>
 
         <div className="overflow-hidden border bg-card shadow-sm">
-          <div className="p-6">
-            <p className="text-center text-sm text-muted-foreground">
+          <div className="p-4 sm:p-6">
+            <p className="text-center text-xs text-muted-foreground sm:text-sm">
               Sign in with your GitHub account to get started.
               <br />
               We only request the minimum permissions needed to identify you.
