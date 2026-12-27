@@ -341,11 +341,7 @@ export function RepoTabsWrapper({
     })
   }
 
-  const handleAnalyse = async (entry: MergedCommitEntry) => {
-    if (!hasAiKey) {
-      showConnectToast()
-      return
-    }
+  const runAnalyse = async (entry: MergedCommitEntry) => {
     const sha = entry.commit.sha
     setOpenSha(sha)
     setAnalysingShas((prev) => new Set(prev).add(sha))
@@ -373,6 +369,20 @@ export function RepoTabsWrapper({
         showConnectToast()
         return
       }
+      if (res.status === 401 || data?.code === "GITHUB_RECONNECT_REQUIRED") {
+        toast.error("GitHub token expired", {
+          description: "Reconnect your GitHub account to analyse this commit.",
+          action: {
+            label: "Reconnect",
+            onClick: () => {
+              // Full navigation required because /auth/connect redirects to github.com
+              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+              window.location.href = "/auth/connect"
+            },
+          },
+        })
+        return
+      }
       if (!res.ok) {
         throw new Error(data?.error ?? "AI commit analysis failed")
       }
@@ -383,15 +393,22 @@ export function RepoTabsWrapper({
         )
         return [saved, ...filtered]
       })
+      const findingCount = saved.payload.findings?.length ?? 0
+      if (findingCount > 0) {
+        void queryClient.invalidateQueries({ queryKey: recordsQueryKey(repo.id) })
+      }
       toast.success(`Analysed ${sha.slice(0, 7)}`, {
-        description: `Score ${saved.payload.score ?? "-"}/100 · ${saved.payload.findings?.length ?? 0} findings`,
+        description:
+          findingCount > 0
+            ? `Score ${saved.payload.score ?? "-"}/100 · ${findingCount} ${findingCount === 1 ? "finding added to Todos" : "findings added to Todos"}`
+            : `Score ${saved.payload.score ?? "-"}/100 · 0 findings`,
       })
     } catch (err) {
       toast.error("Could not analyse commit", {
         description: err instanceof Error ? err.message : "Unexpected error",
         action: {
           label: "Retry",
-          onClick: () => void handleAnalyse(entry),
+          onClick: () => void runAnalyse(entry),
         },
       })
     } finally {
@@ -401,6 +418,28 @@ export function RepoTabsWrapper({
         return next
       })
     }
+  }
+
+  const handleAnalyse = async (entry: MergedCommitEntry) => {
+    if (!hasAiKey) {
+      showConnectToast()
+      return
+    }
+    if (reviewsBySha.has(entry.commit.sha)) {
+      toast(`Are you sure?`, {
+        description: "This will use your credits",
+        action: {
+          label: "Re-analyse",
+          onClick: () => void runAnalyse(entry),
+        },
+        cancel: {
+          label: "Cancel",
+          onClick: () => {},
+        },
+      })
+      return
+    }
+    await runAnalyse(entry)
   }
 
   const handleCreateTodoFromFinding = (entry: MergedCommitEntry, finding: FindingItem) => {
@@ -757,36 +796,39 @@ export function RepoTabsWrapper({
             </span>
           }
           action={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-xl bg-foreground/5 p-1 shadow-inner">
               <div
                 className={cn(
-                  "overflow-hidden transition-all duration-300 ease-out",
+                  "flex items-center overflow-hidden transition-all duration-300 ease-out",
                   normalizedView === "flow"
-                    ? "max-w-44 translate-x-0 opacity-100"
-                    : "pointer-events-none max-w-0 translate-x-2 opacity-0",
+                    ? "mr-1 max-w-12 opacity-100"
+                    : "pointer-events-none mr-0 max-w-0 opacity-0",
                 )}
               >
                 <button
                   type="button"
                   tabIndex={normalizedView === "flow" ? 0 : -1}
+                  aria-label={
+                    normalizedDir === "vertical"
+                      ? "Switch flow to horizontal"
+                      : "Switch flow to vertical"
+                  }
+                  title={
+                    normalizedDir === "vertical"
+                      ? "Switch flow to horizontal"
+                      : "Switch flow to vertical"
+                  }
                   onClick={() =>
                     void setFlowDir(
                       normalizedDir === "vertical" ? "horizontal" : "vertical",
                     )
                   }
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                  title="Switch flow orientation"
+                  className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:text-foreground sm:size-8"
                 >
                   {normalizedDir === "vertical" ? (
-                    <>
-                      <ArrowUpDownIcon className="size-3.5" />
-                      <span>Vertical</span>
-                    </>
+                    <ArrowUpDownIcon className="size-3.5" />
                   ) : (
-                    <>
-                      <ArrowRightLeftIcon className="size-3.5" />
-                      <span>Horizontal</span>
-                    </>
+                    <ArrowRightLeftIcon className="size-3.5" />
                   )}
                 </button>
               </div>
@@ -797,9 +839,9 @@ export function RepoTabsWrapper({
                 delayTabs={false}
                 tabsClassNames={{
                   base: "flex-none p-0",
-                  tabList: "rounded-xl p-0.5",
+                  tabList: "rounded-xl bg-transparent p-0 shadow-none",
                   cursor: "rounded-[10px]",
-                  tab: "h-6 rounded-[10px] px-2 text-[11px] sm:h-7 sm:px-2.5 sm:text-xs",
+                  tab: "h-7 rounded-[10px] px-3 text-xs sm:h-8 sm:px-3.5 sm:text-sm",
                   panel: "hidden",
                 }}
                 tabs={[

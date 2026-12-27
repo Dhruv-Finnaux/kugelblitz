@@ -27,17 +27,72 @@ const SEVERITY_STYLE: Record<string, string> = {
 const VERDICT_STYLE: Record<string, { label: string; cls: string }> = {
   "looks-good": {
     label: "Looks good",
-    cls: "bg-green-600/10 text-green-600 border-green-600/30",
+    cls: "text-green-600",
   },
   "review-with-caution": {
     label: "Review with caution",
-    cls: "bg-amber-500/10 text-amber-600 border-amber-500/30",
+    cls: "text-amber-600",
   },
   "request-changes": {
     label: "Request changes",
-    cls: "bg-red-600/10 text-red-600 border-red-600/30",
+    cls: "text-red-600",
   },
 };
+
+function scoreTextColor(score?: number, verdict?: string): string {
+  const v = verdict ? VERDICT_STYLE[verdict] : undefined;
+  if (score === undefined) return v?.cls ?? "text-foreground";
+  if (score >= 85) return "text-green-600";
+  if (score >= 60) return "text-amber-600";
+  return "text-red-600";
+}
+
+function ScorePieChart({ score }: { score: number }) {
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  const r = 19;
+  const circumference = 2 * Math.PI * r;
+  const filled = (clamped / 100) * circumference;
+
+  return (
+    <div
+      className={cn(
+        "relative inline-flex size-12 shrink-0 items-center justify-center",
+        scoreTextColor(clamped),
+      )}
+      aria-label={`Score ${clamped} out of 100`}
+    >
+      <svg
+        width="48"
+        height="48"
+        viewBox="0 0 48 48"
+        className="size-12 -rotate-90"
+        aria-hidden
+      >
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.18"
+          strokeWidth="5"
+        />
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="5"
+          strokeDasharray={`${filled.toFixed(2)} ${circumference.toFixed(2)}`}
+        />
+      </svg>
+      <span className="absolute font-mono text-xs font-normal leading-none">
+        {clamped}
+      </span>
+    </div>
+  );
+}
 
 export function ScorePill({
   score,
@@ -48,25 +103,11 @@ export function ScorePill({
 }) {
   if (score === undefined && !verdict) return null;
   const v = verdict ? VERDICT_STYLE[verdict] : undefined;
-  const scoreColor =
-    score === undefined
-      ? ""
-      : score >= 85
-        ? "text-green-600"
-        : score >= 60
-          ? "text-amber-600"
-          : "text-red-600";
+  const scoreColor = scoreTextColor(score, verdict);
 
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-normal",
-        v?.cls ?? "border-border bg-accent/40 text-foreground",
-      )}
-    >
-      {score !== undefined && (
-        <span className={cn("font-mono", scoreColor)}>{score}/100</span>
-      )}
+    <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-normal", scoreColor)}>
+      {score !== undefined && <span className="font-mono">{score}/100</span>}
       {v && <span>{v.label}</span>}
     </span>
   );
@@ -119,7 +160,7 @@ export function CommitAnalysisPanel({
   const findings = payload?.findings ?? [];
 
   return (
-    <div className="space-y-3 border-t border-dashed pt-3">
+    <div className="space-y-3">
       {isAnalysing ? (
         <div className="space-y-2 rounded-xl border border-dashed bg-accent/20 p-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -131,31 +172,37 @@ export function CommitAnalysisPanel({
         </div>
       ) : review && payload ? (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <ScorePill score={payload.score} verdict={payload.verdict} />
-              {payload.provider && payload.model && (
-                <span className="rounded-md bg-accent/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                  {payload.provider} · {payload.model}
-                </span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {payload.score !== undefined && (
+                <ScorePieChart score={payload.score} />
               )}
-              {payload.stats && (
-                <span className="text-[11px] text-muted-foreground">
-                  {payload.stats.filesChanged ?? 0} files ·{" "}
-                  <span className="text-green-600">
-                    +{payload.stats.additions ?? 0}
-                  </span>{" "}
-                  <span className="text-red-600">
-                    -{payload.stats.deletions ?? 0}
+              <div className="flex flex-wrap items-center gap-2">
+                <ScorePill score={payload.score} verdict={payload.verdict} />
+                {payload.provider && payload.model && (
+                  <span className="rounded-md bg-accent/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    {payload.provider} · {payload.model}
                   </span>
-                </span>
-              )}
+                )}
+                {payload.stats && (
+                  <span className="text-[11px] text-muted-foreground">
+                    {payload.stats.filesChanged ?? 0} files ·{" "}
+                    <span className="text-green-600">
+                      +{payload.stats.additions ?? 0}
+                    </span>{" "}
+                    <span className="text-red-600">
+                      -{payload.stats.deletions ?? 0}
+                    </span>
+                  </span>
+                )}
+              </div>
             </div>
             <Button
               type="button"
               size="xs"
-              variant="outline"
               onClick={onAnalyse}
+              variant="ghost"
+              className="hover:bg-transparent text-black/50 hover:text-black"
               disabled={isAnalysing}
             >
               <SparklesIcon className="size-3.5 text-transparent fill-blue-600" />
@@ -307,7 +354,7 @@ export function CommitAnalysisPanel({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>
             Not analysed yet for{" "}
             <code className="font-mono text-foreground">
@@ -373,12 +420,12 @@ export function CommitAnalysisPanel({
               return (
                 <div
                   key={file.filename}
-                  className="overflow-hidden rounded-lg border bg-background/60"
+                  className="overflow-hidden rounded-lg border"
                 >
                   <button
                     type="button"
                     onClick={() => setOpenFile(isOpen ? null : file.filename)}
-                    className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent/30"
+                    className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent/20"
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <ChevronRightIcon
