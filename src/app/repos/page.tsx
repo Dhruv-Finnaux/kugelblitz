@@ -28,7 +28,7 @@ async function ReposContent() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <Nav user={session} />
-      <div className="flex-1 overflow-y-auto pt-16 sm:pt-20">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden pt-16 sm:pt-20">
         <div className="w-full space-y-4 px-3.5 py-4 sm:space-y-6 sm:px-6 sm:py-6">
           <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
             <div>

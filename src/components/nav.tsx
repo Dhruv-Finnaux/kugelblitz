@@ -12,14 +12,14 @@ export function Nav({ user, currentRepo }: { user: SessionUser; currentRepo?: Re
   const reposActive = pathname === "/repos" || pathname.startsWith("/repos/") || pathname.startsWith("/repo/")
   const skillsActive = pathname === "/skills" || pathname.startsWith("/skills/")
   return <>
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center bg-transparent pt-2.5 sm:pt-4">
-      <div className="pointer-events-auto flex max-w-[calc(100vw-1.25rem)] items-center gap-1.5 rounded-2xl border border-border/70 bg-background/95 px-2 py-1.5 shadow-lg backdrop-blur sm:max-w-[calc(100vw-2rem)] sm:gap-2 sm:px-3 sm:py-2">
+    <header className="pointer-events-none fixed left-1/2 top-0 z-40 w-fit max-w-[calc(100vw-1rem)] -translate-x-1/2 bg-transparent pt-2.5 sm:max-w-[calc(100vw-2rem)] sm:pt-4">
+      <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-border/70 bg-background/95 px-2.5 py-1.5 shadow-lg backdrop-blur sm:gap-2 sm:px-3 sm:py-2">
         <Link href="/repos" aria-label="Kugelblitz repositories" className="shrink-0">
           <Image src="/kugelblitz.png" alt="" width={32} height={32} className="size-7 object-contain sm:size-8" />
         </Link>
         <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Main navigation">
-          <Link href="/repos" aria-current={reposActive ? "page" : undefined} className={`cursor-pointer rounded-lg px-2 py-1 text-xs hover:text-foreground sm:px-3 sm:py-1.5 sm:text-sm ${reposActive ? "font-normal text-foreground" : "text-muted-foreground"}`}>Repos</Link>
-          <Link href="/skills" aria-current={skillsActive ? "page" : undefined} className={`cursor-pointer rounded-lg px-2 py-1 text-xs hover:text-foreground sm:px-3 sm:py-1.5 sm:text-sm ${skillsActive ? "font-normal text-foreground" : "text-muted-foreground"}`}>Skills</Link>
+          <Link href="/repos" aria-current={reposActive ? "page" : undefined} className={`cursor-pointer whitespace-nowrap rounded-lg px-2 py-1 text-xs hover:text-foreground sm:px-3 sm:py-1.5 sm:text-sm ${reposActive ? "font-normal text-foreground" : "text-muted-foreground"}`}>Repos</Link>
+          <Link href="/skills" aria-current={skillsActive ? "page" : undefined} className={`cursor-pointer whitespace-nowrap rounded-lg px-2 py-1 text-xs hover:text-foreground sm:px-3 sm:py-1.5 sm:text-sm ${skillsActive ? "font-normal text-foreground" : "text-muted-foreground"}`}>Skills</Link>
         </nav>
         {currentRepo && (
           <span
