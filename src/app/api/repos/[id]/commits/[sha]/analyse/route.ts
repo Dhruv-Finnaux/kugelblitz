@@ -3,6 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm"
 import { getSession } from "@/lib/auth"
 import { getRepository } from "@/lib/repositories"
 import { getGithubToken } from "@/lib/github-token"
+import { fetchGithubApi, githubErrorPayload } from "@/lib/github"
 import { callAiCompletion, getUserAiConfigSecret } from "@/lib/ai-config"
 import { db } from "@/lib/db"
 import { repositoryRecords } from "@/db/schema"
@@ -94,6 +95,13 @@ function parseAiJson(raw: string): Record<string, unknown> {
   }
 }
 
+const SEVERITY_PENALTY: Record<"P0" | "P1" | "P2" | "P3", number> = {
+  P0: 35,
+  P1: 20,
+  P2: 10,
+  P3: 4,
+}
+
 function normalizeReviewPayload(
   raw: Record<string, unknown>,
   detail: GithubCommitDetail,
@@ -101,51 +109,48 @@ function normalizeReviewPayload(
   provider: string,
   model: string,
 ) {
-  const validVerdict = ["looks-good", "review-with-caution", "request-changes"]
-  const validQuality = ["excellent", "good", "fair", "poor"]
-  const validSeverity = ["P0", "P1", "P2", "P3"]
-
-  const scoreRaw = Number(raw.score)
-  const score = Number.isFinite(scoreRaw) ? Math.max(0, Math.min(100, Math.round(scoreRaw))) : 75
-
-  const verdict =
-    typeof raw.verdict === "string" && validVerdict.includes(raw.verdict)
-      ? raw.verdict
-      : score >= 85
-        ? "looks-good"
-        : score >= 60
-          ? "review-with-caution"
-          : "request-changes"
-
-  const quality =
-    typeof raw.quality === "string" && validQuality.includes(raw.quality)
-      ? raw.quality
-      : score >= 90
-        ? "excellent"
-        : score >= 75
-          ? "good"
-          : score >= 55
-            ? "fair"
-            : "poor"
-
+  const validSeverity = ["P0", "P1", "P2", "P3"] as const
   const findingsInput = Array.isArray(raw.findings) ? raw.findings : []
   const shortSha = detail.sha.slice(0, 7)
 
   const findings = findingsInput
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
     .slice(0, 15)
-    .map((f, index) => ({
-      id: typeof f.id === "string" && f.id.trim() ? f.id.trim() : `${shortSha}-f-${index + 1}`,
-      severity:
-        typeof f.severity === "string" && validSeverity.includes(f.severity) ? f.severity : "P2",
-      title: typeof f.title === "string" && f.title.trim() ? f.title.trim() : "Code finding",
-      location: typeof f.location === "string" ? f.location.trim() : "",
-      problem: typeof f.problem === "string" ? f.problem.trim() : "",
-      impact: typeof f.impact === "string" ? f.impact.trim() : "",
-      fix: typeof f.fix === "string" ? f.fix.trim() : "",
-      status: "open",
-      future: false,
-    }))
+    .map((f, index) => {
+      const severity =
+        typeof f.severity === "string" &&
+        (validSeverity as readonly string[]).includes(f.severity)
+          ? (f.severity as "P0" | "P1" | "P2" | "P3")
+          : "P2"
+      return {
+        id: typeof f.id === "string" && f.id.trim() ? f.id.trim() : `${shortSha}-f-${index + 1}`,
+        severity,
+        title: typeof f.title === "string" && f.title.trim() ? f.title.trim() : "Code finding",
+        location: typeof f.location === "string" ? f.location.trim() : "",
+        problem: typeof f.problem === "string" ? f.problem.trim() : "",
+        impact: typeof f.impact === "string" ? f.impact.trim() : "",
+        fix: typeof f.fix === "string" ? f.fix.trim() : "",
+        status: "open",
+        future: false,
+      }
+    })
+
+  // Deterministic marking scheme computed strictly from evidence-backed findings:
+  // Start at 100 and deduct P0: -35, P1: -20, P2: -10, P3: -4 (clamped 0..100).
+  const penalty = findings.reduce((sum, f) => sum + SEVERITY_PENALTY[f.severity], 0)
+  const score = Math.max(0, Math.min(100, 100 - penalty))
+
+  const hasP0 = findings.some((f) => f.severity === "P0")
+  const hasP1 = findings.some((f) => f.severity === "P1")
+  const verdict =
+    hasP0 || score < 60
+      ? "request-changes"
+      : hasP1 || score < 85
+        ? "review-with-caution"
+        : "looks-good"
+
+  const quality =
+    score >= 92 ? "excellent" : score >= 75 ? "good" : score >= 55 ? "fair" : "poor"
 
   const effects = Array.isArray(raw.effects)
     ? raw.effects.filter((e): e is string => typeof e === "string" && e.trim().length > 0).slice(0, 10)
@@ -205,28 +210,25 @@ export async function POST(request: Request, { params }: Params) {
   } | null
 
   const token = await getGithubToken(session.id)
-  const headers: Record<string, string> = { Accept: "application/vnd.github+json" }
-  if (token) headers.Authorization = `Bearer ${token}`
 
-  // 1. Fetch target commit with full file diffs
-  const detailRes = await fetch(
+  // 1. Fetch target commit with full file diffs (falls back anonymously on 401 for public repos)
+  const detailRes = await fetchGithubApi(
     `https://api.github.com/repos/${repo.fullName}/commits/${sha}`,
-    { headers },
+    token,
   )
   if (!detailRes.ok) {
-    return NextResponse.json(
-      { error: `Could not fetch commit from GitHub (${detailRes.status})` },
-      { status: detailRes.status },
-    )
+    return NextResponse.json(await githubErrorPayload(detailRes), {
+      status: detailRes.status,
+    })
   }
   const detail = (await detailRes.json()) as GithubCommitDetail
 
   // 2. Gather ancestor/repo commit history lineage (compact 1-liners)
   let history: HistoryEntry[] = Array.isArray(body?.history) ? body.history.slice(0, 50) : []
   if (history.length < 10) {
-    const histRes = await fetch(
+    const histRes = await fetchGithubApi(
       `https://api.github.com/repos/${repo.fullName}/commits?sha=${sha}&per_page=40`,
-      { headers },
+      token,
     )
     if (histRes.ok) {
       const list = (await histRes.json()) as GithubCommitDetail[]
@@ -275,30 +277,38 @@ export async function POST(request: Request, { params }: Params) {
           .join("\n")
       : "No surrounding commit history provided."
 
-  const systemPrompt = `You are a senior principal engineer performing a rigorous code review of a git commit inside repository context.
+  const systemPrompt = `You are an unbiased senior principal engineer acting as a devil's advocate reviewing a git commit in repository context.
+Your job is to stress-test the commit objectively — try hard to break its assumptions, while staying strictly grounded in evidence from the actual diff and commit history.
+
 Return ONLY valid JSON with this exact shape:
 {
-  "verdict": "looks-good" | "review-with-caution" | "request-changes",
-  "score": number (0-100),
-  "quality": "excellent" | "good" | "fair" | "poor",
   "before": "1-2 sentences describing what existed or how behavior worked before this commit",
   "after": "1-2 sentences describing what changed and how it behaves now",
-  "effects": ["concrete architectural, UX, performance, or security side-effects"],
+  "effects": ["concrete architectural, UX, performance, data, or security side-effects"],
   "findings": [
     {
       "severity": "P0" | "P1" | "P2" | "P3",
       "title": "short finding title",
       "location": "path/to/file.ts:line or symbol",
-      "problem": "what is wrong or risky",
-      "impact": "user or system impact",
+      "problem": "concrete evidence-backed flaw, citing the exact diff line/behavior",
+      "impact": "realistic user, security, reliability, or maintenance impact",
       "fix": "specific actionable fix"
     }
   ]
 }
-Guidelines:
-- Focus on real bugs, security/auth issues, race conditions, error handling gaps, performance regressions, and broken invariants.
-- Use commit history lineage to spot whether this commit fixes, extends, or conflicts with recent changes.
-- If the commit is clean and low-risk, return findings: [] and a high score (90+). Do not invent nitpicks.`
+
+Severity rubric (the server computes the score deterministically: start at 100, deduct per finding):
+- P0 (-35): Critical defect — exploitable security vulnerability (auth bypass, SSRF, injection, secret leak), data loss/corruption, or guaranteed production outage/crash.
+- P1 (-20): Serious defect — real logic bug, broken invariant, missing authorization/ownership check, race condition, or major regression affecting normal users.
+- P2 (-10): Moderate defect — unhandled edge case, missing validation/error handling, performance regression, or misleading/contradictory behavior relative to the commit message or history.
+- P3 (-4): Minor risk — concrete maintainability hazard, misleading name/comment, dead code introduced, or small hygiene issue with real downstream friction (NOT style taste).
+
+Devil's advocate & anti-bias rules:
+- Challenge every claim: compare what the commit message says vs. what the diff actually changes.
+- Probe failure modes: null/empty/malformed inputs, concurrency, partial failures, auth boundaries, backwards compatibility, and conflicts with recent commits in the history.
+- Do NOT flatter the author, and do NOT invent problems to look thorough.
+- Every finding MUST cite concrete evidence from the diff or history. Never flag hypothetical speculation, formatting preferences, or harmless doc/copy edits (like adding a line to a text file or missing EOF newline unless it actually breaks a tool/parser).
+- If the commit survives devil's advocate scrutiny with zero evidence-backed defects, return "findings": [] (which awards 100/100).`
 
   const userPrompt = [
     `Repository: ${repo.fullName} (default branch: ${repo.defaultBranch ?? "main"})`,
@@ -361,6 +371,59 @@ Guidelines:
         sourceKey: repositoryRecords.sourceKey,
         payload: repositoryRecords.payload,
       })
+
+    // Automatically add every finding to Todos (deduplicated via unique sourceKey)
+    if (normalized.findings.length > 0) {
+      const now = new Date().toISOString()
+      const [subject] = detail.commit.message.split("\n")
+      const severityToPriority = {
+        P0: "urgent",
+        P1: "high",
+        P2: "medium",
+        P3: "low",
+      } as const
+
+      await db
+        .insert(repositoryRecords)
+        .values(
+          normalized.findings.map((finding) => {
+            const descParts = [
+              finding.location ? `Location: ${finding.location}` : "",
+              finding.problem ? `Problem: ${finding.problem}` : "",
+              finding.impact ? `Impact: ${finding.impact}` : "",
+              finding.fix ? `Suggested fix: ${finding.fix}` : "",
+            ].filter(Boolean)
+
+            return {
+              repositoryId: repo.id,
+              kind: "todo" as const,
+              sourceKey: `finding:${detail.sha}:${finding.id}`,
+              payload: {
+                title: finding.title,
+                text: finding.title,
+                description: descParts.join("\n"),
+                status: "todo",
+                priority: severityToPriority[finding.severity],
+                tags: ["ai-finding", finding.severity.toLowerCase()],
+                linkedCommit: {
+                  sha: detail.sha,
+                  subject: subject?.slice(0, 200),
+                  branch: branches[0]?.slice(0, 120),
+                },
+                createdAt: now,
+                updatedAt: now,
+              },
+            }
+          }),
+        )
+        .onConflictDoNothing({
+          target: [
+            repositoryRecords.repositoryId,
+            repositoryRecords.kind,
+            repositoryRecords.sourceKey,
+          ],
+        })
+    }
 
     return NextResponse.json(saved)
   } catch (err) {
