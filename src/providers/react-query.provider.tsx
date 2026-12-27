@@ -33,7 +33,19 @@ export default function ReactQueryProvider({ children }: { children: React.React
       for (const entry of entries) {
         const existing = client.getQueryState(entry.queryKey)
         if (!existing || existing.dataUpdatedAt < entry.updatedAt) {
-          client.setQueryData(entry.queryKey, entry.data, {
+          const cleanData =
+            (entry.queryKey[0] === "records" || entry.queryKey[0] === "repo-records") &&
+            Array.isArray(entry.data)
+              ? entry.data.filter(
+                  (item) =>
+                    !(
+                      item &&
+                      typeof item === "object" &&
+                      (item._optimistic || String(item.id).startsWith("temp-"))
+                    ),
+                )
+              : entry.data
+          client.setQueryData(entry.queryKey, cleanData, {
             updatedAt: entry.updatedAt,
           })
         }
@@ -45,10 +57,23 @@ export default function ReactQueryProvider({ children }: { children: React.React
       if (event.type === "updated" && event.action.type === "success") {
         const { queryKey, queryHash, state } = event.query
         if (!shouldPersistQueryKey(queryKey) || state.data === undefined) return
+        // Never persist optimistic/temp records into IndexedDB
+        const data =
+          (queryKey[0] === "records" || queryKey[0] === "repo-records") &&
+          Array.isArray(state.data)
+            ? state.data.filter(
+                (item) =>
+                  !(
+                    item &&
+                    typeof item === "object" &&
+                    (item._optimistic || String(item.id).startsWith("temp-"))
+                  ),
+              )
+            : state.data
         void idbSetEntry({
           key: queryHash,
           queryKey,
-          data: state.data,
+          data,
           updatedAt: state.dataUpdatedAt,
         })
       } else if (event.type === "removed") {

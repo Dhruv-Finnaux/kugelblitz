@@ -97,6 +97,7 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
   const description = item.payload.description ?? ""
   const tags = item.payload.tags ?? []
   const done = status === "done"
+  const isTemp = String(item.id).startsWith("temp-")
 
   const [expanded, setExpanded] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -153,10 +154,11 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
           type="button"
           role="checkbox"
           aria-checked={done}
+          disabled={isTemp}
           aria-label={done ? `Mark "${title}" as todo` : `Mark "${title}" as done`}
           onClick={toggleDone}
           className={cn(
-            "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-md border transition-all duration-200 sm:size-5",
+            "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-md border transition-all duration-200 disabled:cursor-wait disabled:opacity-60 sm:size-5",
             done
               ? "animate-pop-check border-green-600 bg-green-600 text-white"
               : "border-foreground/25 bg-background hover:border-primary",
@@ -255,6 +257,7 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
         <div className="flex shrink-0 items-center justify-end gap-1 pl-6 sm:pl-0">
           <SmoothSelect
             ariaLabel={`Change status for ${title}`}
+            disabled={isTemp}
             value={status}
             onValueChange={(next) =>
               onUpdate({
@@ -273,8 +276,9 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
             type="button"
             title="Edit todo"
             aria-label="Edit todo"
+            disabled={isTemp}
             onClick={() => (editing ? setEditing(false) : startEditing())}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-wait disabled:opacity-50"
           >
             <PencilIcon className="size-3.5" />
           </button>
@@ -283,8 +287,9 @@ function RichTodoCard({ item, failed, onUpdate, onDelete }: TodoCardProps) {
             type="button"
             title="Delete todo"
             aria-label="Delete todo"
+            disabled={isTemp}
             onClick={() => onDelete(item)}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-wait disabled:opacity-50"
           >
             <Trash2Icon className="size-3.5" />
           </button>

@@ -100,13 +100,15 @@ export function useOptimisticRecords(repoId: number) {
     },
     onSuccess: (saved, _input, ctx) => {
       client.setQueryData<RepoRecordItem[]>(key, (curr = []) =>
-        curr.map((item) => (item.id === ctx?.tempId ? saved : item)),
+        curr.map((item) => (String(item.id) === String(ctx?.tempId) ? saved : item)),
       )
       flashSaved()
     },
     onError: (err, input, ctx) => {
-      if (ctx?.previous) {
-        client.setQueryData<RepoRecordItem[]>(key, ctx.previous)
+      if (ctx?.tempId) {
+        client.setQueryData<RepoRecordItem[]>(key, (curr = []) =>
+          curr.filter((item) => String(item.id) !== String(ctx.tempId)),
+        )
       }
       setSyncNotice("idle")
       toast.error("Could not create todo — reverted", {
@@ -121,6 +123,9 @@ export function useOptimisticRecords(repoId: number) {
 
   const updateTodo = useMutation({
     mutationFn: async (input: UpdateTodoInput) => {
+      if (String(input.id).startsWith("temp-")) {
+        throw new Error("Still saving this todo — please wait a moment")
+      }
       const res = await fetch(url, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -131,13 +136,18 @@ export function useOptimisticRecords(repoId: number) {
       return data as RepoRecordItem
     },
     onMutate: async (input) => {
+      if (String(input.id).startsWith("temp-")) {
+        return { previousItem: null as RepoRecordItem | null, skipped: true }
+      }
       await client.cancelQueries({ queryKey: key })
-      const previous = client.getQueryData<RepoRecordItem[]>(key) ?? []
+      const curr = client.getQueryData<RepoRecordItem[]>(key) ?? []
+      const previousItem =
+        curr.find((item) => String(item.id) === String(input.id)) ?? null
       const now = new Date().toISOString()
       setSyncNotice("saving")
-      client.setQueryData<RepoRecordItem[]>(key, (curr = []) =>
-        curr.map((item) => {
-          if (item.id !== input.id) return item
+      client.setQueryData<RepoRecordItem[]>(key, (list = []) =>
+        list.map((item) => {
+          if (String(item.id) !== String(input.id)) return item
           return {
             ...item,
             _optimistic: true,
@@ -163,18 +173,29 @@ export function useOptimisticRecords(repoId: number) {
           }
         }),
       )
-      return { previous }
+      return { previousItem, skipped: false }
     },
     onSuccess: (saved) => {
       client.setQueryData<RepoRecordItem[]>(key, (curr = []) =>
-        curr.map((item) => (item.id === saved.id ? saved : item)),
+        curr.map((item) => (String(item.id) === String(saved.id) ? saved : item)),
       )
       flashSaved()
     },
     onError: (err, input, ctx) => {
-      if (ctx?.previous) {
-        client.setQueryData<RepoRecordItem[]>(key, ctx.previous)
+      if (ctx?.skipped) {
+        void client.invalidateQueries({ queryKey: key })
+        return
       }
+      if (ctx?.previousItem) {
+        const restored = ctx.previousItem
+        client.setQueryData<RepoRecordItem[]>(key, (curr = []) =>
+          curr.map((item) =>
+            String(item.id) === String(restored.id) ? restored : item,
+          ),
+        )
+      }
+      // Self-heal from server truth so cache never gets stuck on stale IDs
+      void client.invalidateQueries({ queryKey: key })
       setSyncNotice("idle")
       markFailed(input.id)
       toast.error("Could not save change — reverted", {
@@ -189,6 +210,9 @@ export function useOptimisticRecords(repoId: number) {
 
   const deleteTodo = useMutation({
     mutationFn: async (item: RepoRecordItem) => {
+      if (String(item.id).startsWith("temp-")) {
+        throw new Error("Still saving this todo — please wait a moment")
+      }
       const res = await fetch(`${url}?id=${encodeURIComponent(String(item.id))}`, {
         method: "DELETE",
       })
@@ -197,13 +221,18 @@ export function useOptimisticRecords(repoId: number) {
       return item
     },
     onMutate: async (item) => {
+      if (String(item.id).startsWith("temp-")) {
+        return { removedItem: null as RepoRecordItem | null, skipped: true }
+      }
       await client.cancelQueries({ queryKey: key })
-      const previous = client.getQueryData<RepoRecordItem[]>(key) ?? []
+      const curr = client.getQueryData<RepoRecordItem[]>(key) ?? []
+      const removedItem =
+        curr.find((entry) => String(entry.id) === String(item.id)) ?? null
       setSyncNotice("saving")
-      client.setQueryData<RepoRecordItem[]>(key, (curr = []) =>
-        curr.filter((entry) => entry.id !== item.id),
+      client.setQueryData<RepoRecordItem[]>(key, (list = []) =>
+        list.filter((entry) => String(entry.id) !== String(item.id)),
       )
-      return { previous }
+      return { removedItem, skipped: false }
     },
     onSuccess: (deleted) => {
       flashSaved()
@@ -224,9 +253,19 @@ export function useOptimisticRecords(repoId: number) {
       })
     },
     onError: (err, item, ctx) => {
-      if (ctx?.previous) {
-        client.setQueryData<RepoRecordItem[]>(key, ctx.previous)
+      if (ctx?.skipped) {
+        void client.invalidateQueries({ queryKey: key })
+        return
       }
+      if (ctx?.removedItem) {
+        const restored = ctx.removedItem
+        client.setQueryData<RepoRecordItem[]>(key, (curr = []) =>
+          curr.some((entry) => String(entry.id) === String(restored.id))
+            ? curr
+            : [restored, ...curr],
+        )
+      }
+      void client.invalidateQueries({ queryKey: key })
       setSyncNotice("idle")
       markFailed(item.id)
       toast.error("Could not delete todo — restored", {
